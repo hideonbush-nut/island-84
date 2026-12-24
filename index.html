@@ -4,9 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#e9dcc6">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="浮空小岛">
 <title>ISLAND-84 · 浮空小岛</title>
 <meta name="description" content="ISLAND-84 是一座可以亲手建造的治愈系 3D 浮空小岛生态微缩盆景。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23d8eadf'/%3E%3Cpath d='M12 35c10 7 30 7 40-1-4 15-13 22-20 22S16 49 12 35Z' fill='%238ab17c'/%3E%3Cpath d='M31 36c1-12 7-18 13-21M38 23c5 0 8-2 11-5' fill='none' stroke='%23325e49' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <style>
 :root{
   --font-ui:"Avenir Next","Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
@@ -43,6 +48,12 @@
   --scroll-thumb:rgba(58,94,74,.28);
   --logo-sky-a:#f8e3b8; --logo-sky-b:#bcded9; --logo-earth-a:#ecc58c; --logo-earth-b:#ba8a61; --logo-earth-c:#735b55;
   --logo-grass-a:#8eba68; --logo-grass-b:#4f8b5f; --logo-sun:#f8d581;
+  /* Safari colour sampling: final visible colours at the very top / bottom edge of the scene */
+  --edge-top-color:#79b5cc;
+  --edge-bottom-color:#beb5a5;
+  --edge-strip-height:18px;
+  --edge-strip-reveal:3px;
+  --page-fallback-color:#79b5cc;
 }
 html[data-theme="night"]{
   --ink:#eff1ea;
@@ -76,6 +87,9 @@ html[data-theme="night"]{
   --scroll-thumb:rgba(193,219,240,.28);
   --logo-sky-a:#273e5c; --logo-sky-b:#42667a; --logo-earth-a:#8b8172; --logo-earth-b:#575960; --logo-earth-c:#333d52;
   --logo-grass-a:#4f7b6e; --logo-grass-b:#2d5951; --logo-sun:#f3d495;
+  --edge-top-color:#020b23;
+  --edge-bottom-color:#06122b;
+  --page-fallback-color:#061427;
 }
 #logo-sky stop:first-child{stop-color:var(--logo-sky-a)}
 #logo-sky stop:last-child{stop-color:var(--logo-sky-b)}
@@ -88,10 +102,11 @@ html[data-theme="night"]{
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
-html{background:#e8ddca}
+html{background-color:var(--page-fallback-color);transition:background-color .9s ease}
 body{
   position:relative;
   background:linear-gradient(180deg,#abd9e5 0%,#e8e6d3 58%,#e2cda8 100%);
+  background-color:var(--page-fallback-color);
   color:var(--ink);
   font-family:var(--font-ui);
   -webkit-font-smoothing:antialiased;
@@ -101,6 +116,17 @@ body{
   -webkit-user-select:none;
   -webkit-tap-highlight-color:transparent;
 }
+/* iOS 26/27 Safari & standalone web app: the page never scrolls, so Safari's scroll-edge
+   blur cannot sample the scene. Two full-width opaque edge colour bars (18px tall, only
+   the outermost 3px revealed) give both top and bottom bars a colour continuous with the
+   rendered scene. Height stays above the 10px standalone colour-sampling threshold. */
+body::before,body::after{
+  content:"";position:fixed;left:0;right:0;width:100%;
+  height:var(--edge-strip-height);z-index:2;pointer-events:none;
+  transition:background-color .9s ease;
+}
+body::before{top:calc(var(--edge-strip-reveal) - var(--edge-strip-height));background-color:var(--edge-top-color)}
+body::after{bottom:calc(var(--edge-strip-reveal) - var(--edge-strip-height));background-color:var(--edge-bottom-color)}
 ::selection{background:var(--selection)}
 button,input{ -webkit-tap-highlight-color:transparent }
 button{font:inherit}
@@ -508,6 +534,11 @@ html[data-theme="night"] .guide-overlay{background:rgba(2,7,15,.56)}
   .tool{height:44px;padding-top:4px;padding-bottom:4px}
   .brand-mark{width:58px;height:58px}
   .brand h1{font-size:28px}
+}
+/* Home-screen web app only: keep the brush dock clear of the iPhone home indicator.
+   Safari tabs and desktop windows keep their existing layout. */
+@media (display-mode:standalone) and (max-width:760px){
+  .bottom-stack{bottom:calc(9px + env(safe-area-inset-bottom,0px))}
 }
 @media (prefers-reduced-motion:reduce){
   .brand-mark,.boot-island{animation:none}
