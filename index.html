@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#e9dcc6">
+<meta name="color-scheme" content="light dark">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="浮空小岛">
 <title>ISLAND-84 · 浮空小岛</title>
 <meta name="description" content="ISLAND-84 是一座可以亲手建造的治愈系 3D 浮空小岛生态微缩盆景。">
@@ -54,6 +55,7 @@
   --edge-strip-height:18px;
   --edge-strip-reveal:3px;
   --page-fallback-color:#79b5cc;
+  --standalone-scrim-color:#3c748e;
 }
 html[data-theme="night"]{
   --ink:#eff1ea;
@@ -90,6 +92,7 @@ html[data-theme="night"]{
   --edge-top-color:#020b23;
   --edge-bottom-color:#06122b;
   --page-fallback-color:#061427;
+  --standalone-scrim-color:#061427;
 }
 #logo-sky stop:first-child{stop-color:var(--logo-sky-a)}
 #logo-sky stop:last-child{stop-color:var(--logo-sky-b)}
@@ -102,7 +105,8 @@ html[data-theme="night"]{
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
-html{background-color:var(--page-fallback-color);transition:background-color .9s ease}
+html{background-color:var(--page-fallback-color);color-scheme:light;transition:background-color .9s ease}
+html[data-theme="night"]{color-scheme:dark}
 body{
   position:relative;
   background:linear-gradient(180deg,#abd9e5 0%,#e8e6d3 58%,#e2cda8 100%);
@@ -116,17 +120,30 @@ body{
   -webkit-user-select:none;
   -webkit-tap-highlight-color:transparent;
 }
-/* iOS 26/27 Safari & standalone web app: the page never scrolls, so Safari's scroll-edge
-   blur cannot sample the scene. Two full-width opaque edge colour bars (18px tall, only
-   the outermost 3px revealed) give both top and bottom bars a colour continuous with the
-   rendered scene. Height stays above the 10px standalone colour-sampling threshold. */
-body::before,body::after{
-  content:"";position:fixed;left:0;right:0;width:100%;
-  height:var(--edge-strip-height);z-index:2;pointer-events:none;
+/* iOS 26/27 Safari: this page never scrolls, so scroll-edge blur has nothing to sample.
+   Real full-width fixed elements (not pseudo-elements) carry the rendered top/bottom
+   edge colours. Desktop keeps the subtle 3px reveal; iOS exposes a 14px band so the
+   system edge sampler recognises it (must be taller than 10px). Both sit above the
+   canvas/atmosphere and below every interactive UI layer. */
+.edge-tint{
+  position:fixed;left:0;right:0;width:100%;height:var(--edge-strip-height);
+  z-index:2;pointer-events:none;opacity:1;transition:background-color .9s ease;
+}
+.edge-tint-top{top:calc(var(--edge-strip-reveal) - var(--edge-strip-height));background-color:var(--edge-top-color)}
+.edge-tint-bottom{bottom:calc(var(--edge-strip-reveal) - var(--edge-strip-height));background-color:var(--edge-bottom-color)}
+html.is-ios{--edge-strip-height:14px;--edge-strip-reveal:14px}
+/* iOS home-screen web app (black-translucent): the page itself paints the status-bar
+   area with a theme-aware scrim, so it follows day/night instead of freezing at
+   Safari's launch-time tint. Hidden in Safari tabs and on desktop. */
+.ios-status-chrome{display:none}
+html.is-ios.is-standalone .ios-status-chrome{
+  display:block;position:fixed;left:0;right:0;top:0;z-index:3;pointer-events:none;
+  height:calc(env(safe-area-inset-top,0px) + 30px);
+  background-color:var(--standalone-scrim-color);
+  -webkit-mask-image:linear-gradient(to bottom,#000 0px,#000 env(safe-area-inset-top,0px),transparent 100%);
+  mask-image:linear-gradient(to bottom,#000 0px,#000 env(safe-area-inset-top,0px),transparent 100%);
   transition:background-color .9s ease;
 }
-body::before{top:calc(var(--edge-strip-reveal) - var(--edge-strip-height));background-color:var(--edge-top-color)}
-body::after{bottom:calc(var(--edge-strip-reveal) - var(--edge-strip-height));background-color:var(--edge-bottom-color)}
 ::selection{background:var(--selection)}
 button,input{ -webkit-tap-highlight-color:transparent }
 button{font:inherit}
@@ -535,10 +552,33 @@ html[data-theme="night"] .guide-overlay{background:rgba(2,7,15,.56)}
   .brand-mark{width:58px;height:58px}
   .brand h1{font-size:28px}
 }
-/* Home-screen web app only: keep the brush dock clear of the iPhone home indicator.
-   Safari tabs and desktop windows keep their existing layout. */
+/* Home-screen web app only: black-translucent extends under the status bar, so the
+   interactive header moves below env(safe-area-inset-top). Safari tabs and desktop
+   windows keep their existing positions. */
+html.is-standalone .brand{top:calc(24px + env(safe-area-inset-top,0px))}
+html.is-standalone .top-status{top:calc(26px + env(safe-area-inset-top,0px))}
+html.is-standalone .topbar{top:calc(24px + env(safe-area-inset-top,0px))}
+html.is-standalone .bottom-stack{bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+@media (display-mode:standalone){
+  .brand{top:calc(24px + env(safe-area-inset-top,0px))}
+  .top-status{top:calc(26px + env(safe-area-inset-top,0px))}
+  .topbar{top:calc(24px + env(safe-area-inset-top,0px))}
+  .bottom-stack{bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+}
 @media (display-mode:standalone) and (max-width:760px){
-  .bottom-stack{bottom:calc(9px + env(safe-area-inset-bottom,0px))}
+  .brand{top:calc(13px + env(safe-area-inset-top,0px))}
+  .top-status{top:calc(26px + env(safe-area-inset-top,0px))}
+  .topbar{top:calc(12px + env(safe-area-inset-top,0px))}
+  /* iOS 27 can report a zero bottom inset even when the rounded display corners
+     still clip the dock. Keep a 36px floor; use the real inset + 10px when larger.
+     The tool dock and brush bar rise together by ~27px from the old 9px position. */
+  .bottom-stack{bottom:36px;bottom:max(36px,calc(env(safe-area-inset-bottom,0px) + 10px))}
+}
+@media (max-width:760px){
+  html.is-standalone .brand{top:calc(13px + env(safe-area-inset-top,0px))}
+  html.is-standalone .top-status{top:calc(26px + env(safe-area-inset-top,0px))}
+  html.is-standalone .topbar{top:calc(12px + env(safe-area-inset-top,0px))}
+  html.is-standalone .bottom-stack{bottom:36px;bottom:max(36px,calc(env(safe-area-inset-bottom,0px) + 10px))}
 }
 @media (prefers-reduced-motion:reduce){
   .brand-mark,.boot-island{animation:none}
@@ -585,6 +625,9 @@ html[data-theme="night"] .guide-overlay{background:rgba(2,7,15,.56)}
 
 <canvas id="gl" aria-label="浮空小岛 3D 建造画布"></canvas>
 <div class="atmosphere" aria-hidden="true"></div>
+<div class="edge-tint edge-tint-top" aria-hidden="true"></div>
+<div class="edge-tint edge-tint-bottom" aria-hidden="true"></div>
+<div class="ios-status-chrome" aria-hidden="true"></div>
 
 <div id="boot" class="boot" role="status">
   <div class="boot-card">
@@ -4344,7 +4387,20 @@ function frame(nowMs) {
   if (audio.on) audio.updateWind(effWind, state.windOn, state.dayness);
 }
 
+/* Mark the two iOS modes that change how system chrome is painted.
+   navigator.standalone is the reliable iOS home-screen signal; display-mode and the
+   user-agent checks cover current WebKit/iPadOS and remain harmless elsewhere. */
+function detectDeviceShell() {
+  const ua = navigator.userAgent || '';
+  const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isStandalone = window.navigator.standalone === true ||
+    !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  document.documentElement.classList.toggle('is-ios', isIOS);
+  document.documentElement.classList.toggle('is-standalone', isStandalone);
+}
+
 function init() {
+  detectDeviceShell();
   cacheDom();
   try {
     renderer = new Renderer(dom.canvas, () => {});
